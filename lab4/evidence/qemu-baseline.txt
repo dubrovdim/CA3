@@ -1,0 +1,22 @@
+=== Environment and baseline test2 ===
+# uname -a
+Linux (none) 6.12.122-0-lts #1-Alpine SMP 2026-12-15 08:54:52 armv7l Linux
+# export KDIR=/lib/modules/6.12.122-0-lts/build
+# cd /root/baseline
+# make
+make -C /lib/modules/6.12.122-0-lts/build M=$PWD
+make[1]: Entering directory '/usr/src/linux-headers-6.12.122-0-lts'
+  CC [M]  /root/baseline/hello.o
+  MODPOST /root/baseline/Module.symvers
+  CC [M]  /root/baseline/hello.mod.o
+  CC [M]  /root/baseline/.module-common.o
+  LD [M]  /root/baseline/hello.ko
+make[1]: Leaving directory '/usr/src/linux-headers-6.12.122-0-lts'
+# insmod ./hello.ko
+[  110.592752] Hello, world!
+# lsmod
+Module                  Size  Used by
+hello                  12288  0
+# rmmod hello
+# test ! -d /sys/module/hello
+Baseline unloaded.

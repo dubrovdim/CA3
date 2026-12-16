@@ -1,0 +1,15 @@
+=== Build and module information ===
+# cd /root/lab4
+# perl /lib/modules/6.12.122-0-lts/build/scripts/checkpatch.pl --no-tree -f hello.c
+total: 0 errors, 0 warnings, 75 lines checked
+
+hello.c has no obvious style problems and is ready for submission.
+# make
+make -C "/lib/modules/6.12.122-0-lts/build" M="/root/lab4" modules
+make[1]: Entering directory '/usr/src/linux-headers-6.12.122-0-lts'
+  CC [M]  /root/lab4/hello.o
+  MODPOST /root/lab4/Module.symvers
+  CC [M]  /root/lab4/hello.mod.o
+  CC [M]  /root/lab4/.module-common.o
+  LD [M]  /root/lab4/hello.ko
+make[1]: Leaving directory '/usr/src/linux-headers-6.12.122-0-lts'

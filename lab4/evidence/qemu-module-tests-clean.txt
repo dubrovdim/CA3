@@ -1,0 +1,60 @@
+=== Parameter and unload tests ===
+# sh verify.sh ./hello.ko
+
+# insmod ./hello.ko 
+# cat /sys/module/hello/parameters/count
+1
+# rmmod hello
+# dmesg | tail -n +174 | grep hello:
+[  179.830541] hello: Hello, world!
+[  179.967658] hello: Greeting time: 179640467296 ns
+
+# insmod ./hello.ko count=0
+# cat /sys/module/hello/parameters/count
+0
+# rmmod hello
+# dmesg | tail -n +176 | grep hello:
+[  188.105765] hello: Unusual count=0
+
+# insmod ./hello.ko count=3
+# cat /sys/module/hello/parameters/count
+3
+# rmmod hello
+# dmesg | tail -n +177 | grep hello:
+[  192.835834] hello: Hello, world!
+[  192.835911] hello: Hello, world!
+[  192.835929] hello: Hello, world!
+[  192.955404] hello: Greeting time: 192645758704 ns
+[  192.955961] hello: Greeting time: 192645862592 ns
+[  192.956162] hello: Greeting time: 192645881200 ns
+
+# insmod ./hello.ko count=7
+# cat /sys/module/hello/parameters/count
+7
+# rmmod hello
+# dmesg | tail -n +183 | grep hello:
+[  198.150449] hello: Unusual count=7
+[  198.150578] hello: Hello, world!
+[  198.150608] hello: Hello, world!
+[  198.150624] hello: Hello, world!
+[  198.150638] hello: Hello, world!
+[  198.150653] hello: Hello, world!
+[  198.150665] hello: Hello, world!
+[  198.150679] hello: Hello, world!
+[  198.239076] hello: Greeting time: 197960512800 ns
+[  198.239499] hello: Greeting time: 197960559392 ns
+[  198.239717] hello: Greeting time: 197960575600 ns
+[  198.239809] hello: Greeting time: 197960590592 ns
+[  198.240004] hello: Greeting time: 197960605600 ns
+[  198.240191] hello: Greeting time: 197960617200 ns
+[  198.240362] hello: Greeting time: 197960630896 ns
+
+# insmod ./hello.ko count=11
+insmod: ERROR: could not insert module ./hello.ko: Invalid parameters
+# test ! -d /sys/module/hello
+hello is not loaded.
+[  205.208256] hello: Invalid count=11 (maximum is 10)
+
+All five checks passed.
+=== END OF RUN ===
+[  207.454903] reboot: Power down

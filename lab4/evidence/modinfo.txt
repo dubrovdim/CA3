@@ -1,0 +1,9 @@
+# modinfo ./hello.ko
+filename:       /root/lab4/./hello.ko
+license:        GPL
+description:    Hello module with a kernel list of greeting times
+author:         Dmytro Dubrov
+depends:        
+name:           hello
+vermagic:       6.12.122-0-lts SMP mod_unload modversions ARMv7 p2v8 
+parm:           count:Number of greetings (0 through 10, default 1) (uint)
