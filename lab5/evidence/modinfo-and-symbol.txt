@@ -1,0 +1,20 @@
+=== Module metadata and export ===
+# modinfo ./hello1.ko
+filename:       /root/lab5/./hello1.ko
+license:        GPL
+description:    Exports print_hello and records kernel log call durations
+author:         Dmytro Dubrov
+depends:        
+name:           hello1
+vermagic:       6.12.122-0-lts SMP mod_unload modversions ARMv7 p2v8 
+# modinfo ./hello2.ko
+filename:       /root/lab5/./hello2.ko
+license:        GPL
+description:    Calls the greeting function exported by hello1
+author:         Dmytro Dubrov
+depends:        hello1
+name:           hello2
+vermagic:       6.12.122-0-lts SMP mod_unload modversions ARMv7 p2v8 
+parm:           count:Number of print_hello calls (0 through 10, default 1) (uint)
+# grep -w print_hello Module.symvers
+0x09e003d7	print_hello	/root/lab5/hello1	EXPORT_SYMBOL_GPL	

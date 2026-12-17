@@ -1,0 +1,35 @@
+=== Build and checkpatch ===
+# uname -a
+Linux (none) 6.12.122-0-lts #1-Alpine SMP 2026-12-15 08:54:52 armv7l Linux
+# export KDIR=/lib/modules/6.12.122-0-lts/build
+# perl /lib/modules/6.12.122-0-lts/build/scripts/checkpatch.pl --no-tree -f hello1.c hello2.c inc/hello1.h
+--------
+hello1.c
+--------
+total: 0 errors, 0 warnings, 67 lines checked
+
+hello1.c has no obvious style problems and is ready for submission.
+--------
+hello2.c
+--------
+total: 0 errors, 0 warnings, 45 lines checked
+
+hello2.c has no obvious style problems and is ready for submission.
+------------
+inc/hello1.h
+------------
+total: 0 errors, 0 warnings, 7 lines checked
+
+inc/hello1.h has no obvious style problems and is ready for submission.
+# make -j2
+make -C "/lib/modules/6.12.122-0-lts/build" M="/root/lab5" modules
+make[1]: Entering directory '/usr/src/linux-headers-6.12.122-0-lts'
+  CC [M]  /root/lab5/hello1.o
+  CC [M]  /root/lab5/hello2.o
+  MODPOST /root/lab5/Module.symvers
+  CC [M]  /root/lab5/hello1.mod.o
+  CC [M]  /root/lab5/.module-common.o
+  CC [M]  /root/lab5/hello2.mod.o
+  LD [M]  /root/lab5/hello1.ko
+  LD [M]  /root/lab5/hello2.ko
+make[1]: Leaving directory '/usr/src/linux-headers-6.12.122-0-lts'

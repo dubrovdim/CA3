@@ -1,0 +1,83 @@
+=== QEMU module tests ===
+# sh verify.sh
+
+=== hello2 without hello1 ===
+# insmod ./hello2.ko
+insmod: ERROR: could not insert module ./hello2.ko: Unknown symbol in module
+insmod exit status: 1
+[  169.282377] hello2: loading out-of-tree module taints kernel.
+[  169.284046] hello2: module verification failed: signature and/or required key missing - tainting kernel
+[  169.285022] hello2: Unknown symbol print_hello (err -2)
+
+=== default parameter ===
+# insmod ./hello1.ko
+# insmod ./hello2.ko
+# cat /sys/module/hello2/parameters/count
+1
+# rmmod hello2
+# rmmod hello1
+# dmesg | tail -n +174 | grep hello
+[  174.437772] hello1: Hello, world!
+[  192.477657] hello1: Print duration: 524896 ns
+
+=== count=0 ===
+# insmod ./hello1.ko
+# insmod ./hello2.ko count=0
+# cat /sys/module/hello2/parameters/count
+0
+# rmmod hello2
+# rmmod hello1
+# dmesg | tail -n +176 | grep hello
+[  197.336299] hello2: Unusual count=0
+
+=== count=3 ===
+# insmod ./hello1.ko
+# insmod ./hello2.ko count=3
+# cat /sys/module/hello2/parameters/count
+3
+# rmmod hello2
+# rmmod hello1
+# dmesg | tail -n +177 | grep hello
+[  220.101366] hello1: Hello, world!
+[  220.102306] hello1: Hello, world!
+[  220.102696] hello1: Hello, world!
+[  232.085137] hello1: Print duration: 775904 ns
+[  232.085261] hello1: Print duration: 395408 ns
+[  232.085296] hello1: Print duration: 260400 ns
+
+=== count=7 ===
+# insmod ./hello1.ko
+# insmod ./hello2.ko count=7
+# cat /sys/module/hello2/parameters/count
+7
+# rmmod hello2
+# rmmod hello1
+# dmesg | tail -n +183 | grep hello
+[  236.695288] hello2: Unusual count=7
+[  236.696080] hello1: Hello, world!
+[  236.696594] hello1: Hello, world!
+[  236.696998] hello1: Hello, world!
+[  236.697313] hello1: Hello, world!
+[  236.697897] hello1: Hello, world!
+[  236.698246] hello1: Hello, world!
+[  236.698622] hello1: Hello, world!
+[  250.364392] hello1: Print duration: 325296 ns
+[  250.364838] hello1: Print duration: 307296 ns
+[  250.364900] hello1: Print duration: 209200 ns
+[  250.364926] hello1: Print duration: 590400 ns
+[  250.364948] hello1: Print duration: 278096 ns
+[  250.364983] hello1: Print duration: 365712 ns
+[  250.365015] hello1: Print duration: 370496 ns
+
+=== count=11 ===
+# insmod ./hello1.ko
+# insmod ./hello2.ko count=11
+insmod: ERROR: could not insert module ./hello2.ko: Invalid parameters
+insmod exit status: 1
+# test ! -d /sys/module/hello2
+# rmmod hello1
+[  255.754807] hello2: Invalid count=11 (maximum is 10)
+
+All six checks passed.
+=== END OF RUN ===
+[  269.357032] reboot: Power down
