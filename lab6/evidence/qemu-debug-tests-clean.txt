@@ -1,0 +1,177 @@
+=== QEMU debugging tests ===
+# echo 0 > /proc/sys/kernel/kptr_restrict
+# mount -t debugfs debugfs /sys/kernel/debug
+# grep -w debugfs /proc/mounts
+debugfs /sys/kernel/debug debugfs rw,relatime 0 0
+# ls -d /sys/kernel/debug
+/sys/kernel/debug
+# sh ../scripts/verify.sh
+
+=== Normal run and module sections ===
+# insmod ./hello.ko count=3
+# cat /sys/module/hello/parameters/count
+3
+# cat /sys/module/hello/sections/.init.text
+0x7f006000
+# cat /sys/module/hello/sections/.exit.text
+0x7f00008c
+# rmmod hello
+[  300.900593] hello: loading out-of-tree module taints kernel.
+[  300.901529] hello: module verification failed: signature and/or required key missing - tainting kernel
+[  300.924319] hello: Hello, world!
+[  300.924458] hello: Hello, world!
+[  300.924491] hello: Hello, world!
+[  302.354292] hello: Greeting time: 300308150208 ns
+[  302.356921] hello: Greeting time: 300308333808 ns
+[  302.357634] hello: Greeting time: 300308367712 ns
+
+=== Simulated allocation failure ===
+# insmod ./hello.ko count=7 fail_at=5
+insmod: ERROR: could not insert module ./hello.ko: Out of memory
+insmod exit status: 1
+# test ! -d /sys/module/hello
+[  305.983515] hello: Unusual count=7
+[  305.983752] hello: Hello, world!
+[  305.983817] hello: Hello, world!
+[  305.983846] hello: Hello, world!
+[  305.983877] hello: Hello, world!
+[  305.984369] hello: Injecting allocation failure at greeting 5
+
+=== Load after allocation failure ===
+# insmod ./hello.ko
+# rmmod hello
+[  309.928441] hello: Hello, world!
+[  310.552769] hello: Greeting time: 309312268400 ns
+# echo 0 > /proc/sys/kernel/panic_on_oops
+# sh ../scripts/verify.sh --bug
+
+=== BUG_ON with count=11 ===
+# insmod ./hello.ko count=11
+[  315.187844] Internal error: Oops - undefined instruction: 0 [#1] SMP ARM
+[  315.190260] Modules linked in: hello(OE+)
+[  315.191405] Unloaded tainted modules: hello(OE):3 [last unloaded: hello(OE)]
+[  315.193101] CPU: 0 UID: 0 PID: 772 Comm: insmod Tainted: G           OE      6.12.122-0-lts #1-Alpine
+[  315.194514] Tainted: [O]=OOT_MODULE, [E]=UNSIGNED_MODULE
+[  315.194952] Hardware name: Generic DT based system
+[  315.195827] PC is at greetings_init+0x44/0x1000 [hello]
+[  315.198254] LR is at do_one_initcall+0x50/0x274
+[  315.199384] pc : [<7f006044>]    lr : [<801022e4>]    psr: 20000013
+[  315.199945] sp : e0909e18  ip : 00000000  fp : e0909e4c
+[  315.200394] r10: 82a72638  r9 : 00000000  r8 : 00000000
+[  315.200774] r7 : 81eb0000  r6 : 81357774  r5 : 82d8b380  r4 : 7f002000
+[  315.201312] r3 : 542c245a  r2 : 10b804e4  r1 : 0000000b  r0 : 00000000
+[  315.202133] Flags: nzCv  IRQs on  FIQs on  Mode SVC_32  ISA ARM  Segment none
+[  315.203007] Control: 10c5387d  Table: 41bbc06a  DAC: 00000051
+[  315.204033] Register r0 information: NULL pointer
+[  315.205285] Register r1 information: non-paged memory
+[  315.205784] Register r2 information: non-paged memory
+[  315.206316] Register r3 information: non-paged memory
+[  315.206646] Register r4 information: 1-page vmalloc region starting at 0x7f002000 allocated at load_module+0x734/0x1e88
+[  315.207465] Register r5 information: slab kmalloc-64 start 82d8b380 pointer offset 0 size 64
+[  315.209222] Register r6 information: non-slab/vmalloc memory
+[  315.210525] Register r7 information: slab task_struct start 81eb0000 pointer offset 0 size 4736
+[  315.211676] Register r8 information: NULL pointer
+[  315.212425] Register r9 information: NULL pointer
+[  315.212969] Register r10 information: slab shmem_inode_cache start 82a725e8 pointer offset 80 size 496
+[  315.214085] Register r11 information: 2-page vmalloc region starting at 0xe0908000 allocated at kernel_clone+0xac/0x38c
+[  315.214967] Register r12 information: NULL pointer
+[  315.215456] Process insmod (pid: 772, stack limit = 0x2fac03f7)
+[  315.217154] Stack: (0xe0909e18 to 0xe090a000)
+[  315.217727] 9e00:                                                       00000000 00000000
+[  315.218343] 9e20: 00000000 00000000 00000000 7f006000 82d8b380 76ef3cb0 81eb0000 00000000
+[  315.219111] 9e40: 00000000 82a72638 82aaea80 801022e4 81eb0000 81801240 00000cc0 00000000
+[  315.220003] 9e60: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[  315.220581] 9e80: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 cdffe82b
+[  315.221094] 9ea0: 7f002040 82d8b380 76ef3cb0 82aaea80 81412878 80200eac 82aaea80 81412878
+[  315.221619] 9ec0: 00000000 82aaea80 76ef3cb0 802032ac e0909ee4 7fffffff 00000000 00000002
+[  315.222156] 9ee0: 00004004 e0963000 e0963442 e09637a0 e0963000 0001d8b8 e097fff8 e097fdb8
+[  315.222825] 9f00: e0979c34 00000344 00000584 000009a8 000006cb 00000000 00000998 00000035
+[  315.223493] 9f20: 00000036 00000021 0000001a 00000013 00000000 cdffe82b 000000ce 81412864
+[  315.224139] 9f40: 00000001 80203800 00000000 00000000 81412bb0 76ef3cb0 82a72638 00000000
+[  315.224843] 9f60: 81412bb0 00000000 00000000 e0909f6c e0909f6c fffffffc 00000004 cdffe82b
+[  315.225544] 9f80: 00000006 00000000 00000100 0000017b 0000017b 801002f0 81eb0000 0000017b
+[  315.226281] 9fa0: 00000004 801000c0 00000000 00000100 00000003 76ef3cb0 00000000 00000c10
+[  315.226994] 9fc0: 00000000 00000100 0000017b 0000017b 00000003 7ef67f5b 76ef3cb0 00000004
+[  315.229679] 9fe0: 00000000 7ef67d40 00434b25 76f34128 40000030 00000003 00000000 00000000
+[  315.230646] Call trace: 
+[  315.231732]  greetings_init [hello] from do_one_initcall+0x50/0x274
+[  315.232909]  do_one_initcall from do_init_module+0x58/0x238
+[  315.233454]  do_init_module from init_module_from_file+0x98/0xe8
+[  315.234281]  init_module_from_file from sys_finit_module+0x238/0x350
+[  315.236159]  sys_finit_module from ret_fast_syscall+0x0/0x1c
+[  315.237429] Exception stack(0xe0909fa8 to 0xe0909ff0)
+[  315.237906] 9fa0:                   00000000 00000100 00000003 76ef3cb0 00000000 00000c10
+[  315.238433] 9fc0: 00000000 00000100 0000017b 0000017b 00000003 7ef67f5b 76ef3cb0 00000004
+[  315.239060] 9fe0: 00000000 7ef67d40 00434b25 76f34128
+[  315.239920] Code: e022200b e351000a e0233002 9a000000 (e7f001f2) 
+[  315.241982] ---[ end trace 0000000000000000 ]---
+[  315.243566] note: insmod[772] exited with irqs disabled
+Segmentation fault
+insmod exit status: 139
+# dmesg | tail -n +177
+[  315.187844] Internal error: Oops - undefined instruction: 0 [#1] SMP ARM
+[  315.190260] Modules linked in: hello(OE+)
+[  315.191405] Unloaded tainted modules: hello(OE):3 [last unloaded: hello(OE)]
+[  315.193101] CPU: 0 UID: 0 PID: 772 Comm: insmod Tainted: G           OE      6.12.122-0-lts #1-Alpine
+[  315.194514] Tainted: [O]=OOT_MODULE, [E]=UNSIGNED_MODULE
+[  315.194952] Hardware name: Generic DT based system
+[  315.195827] PC is at greetings_init+0x44/0x1000 [hello]
+[  315.198254] LR is at do_one_initcall+0x50/0x274
+[  315.199384] pc : [<7f006044>]    lr : [<801022e4>]    psr: 20000013
+[  315.199945] sp : e0909e18  ip : 00000000  fp : e0909e4c
+[  315.200394] r10: 82a72638  r9 : 00000000  r8 : 00000000
+[  315.200774] r7 : 81eb0000  r6 : 81357774  r5 : 82d8b380  r4 : 7f002000
+[  315.201312] r3 : 542c245a  r2 : 10b804e4  r1 : 0000000b  r0 : 00000000
+[  315.202133] Flags: nzCv  IRQs on  FIQs on  Mode SVC_32  ISA ARM  Segment none
+[  315.203007] Control: 10c5387d  Table: 41bbc06a  DAC: 00000051
+[  315.204033] Register r0 information: NULL pointer
+[  315.205285] Register r1 information: non-paged memory
+[  315.205784] Register r2 information: non-paged memory
+[  315.206316] Register r3 information: non-paged memory
+[  315.206646] Register r4 information: 1-page vmalloc region starting at 0x7f002000 allocated at load_module+0x734/0x1e88
+[  315.207465] Register r5 information: slab kmalloc-64 start 82d8b380 pointer offset 0 size 64
+[  315.209222] Register r6 information: non-slab/vmalloc memory
+[  315.210525] Register r7 information: slab task_struct start 81eb0000 pointer offset 0 size 4736
+[  315.211676] Register r8 information: NULL pointer
+[  315.212425] Register r9 information: NULL pointer
+[  315.212969] Register r10 information: slab shmem_inode_cache start 82a725e8 pointer offset 80 size 496
+[  315.214085] Register r11 information: 2-page vmalloc region starting at 0xe0908000 allocated at kernel_clone+0xac/0x38c
+[  315.214967] Register r12 information: NULL pointer
+[  315.215456] Process insmod (pid: 772, stack limit = 0x2fac03f7)
+[  315.217154] Stack: (0xe0909e18 to 0xe090a000)
+[  315.217727] 9e00:                                                       00000000 00000000
+[  315.218343] 9e20: 00000000 00000000 00000000 7f006000 82d8b380 76ef3cb0 81eb0000 00000000
+[  315.219111] 9e40: 00000000 82a72638 82aaea80 801022e4 81eb0000 81801240 00000cc0 00000000
+[  315.220003] 9e60: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[  315.220581] 9e80: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 cdffe82b
+[  315.221094] 9ea0: 7f002040 82d8b380 76ef3cb0 82aaea80 81412878 80200eac 82aaea80 81412878
+[  315.221619] 9ec0: 00000000 82aaea80 76ef3cb0 802032ac e0909ee4 7fffffff 00000000 00000002
+[  315.222156] 9ee0: 00004004 e0963000 e0963442 e09637a0 e0963000 0001d8b8 e097fff8 e097fdb8
+[  315.222825] 9f00: e0979c34 00000344 00000584 000009a8 000006cb 00000000 00000998 00000035
+[  315.223493] 9f20: 00000036 00000021 0000001a 00000013 00000000 cdffe82b 000000ce 81412864
+[  315.224139] 9f40: 00000001 80203800 00000000 00000000 81412bb0 76ef3cb0 82a72638 00000000
+[  315.224843] 9f60: 81412bb0 00000000 00000000 e0909f6c e0909f6c fffffffc 00000004 cdffe82b
+[  315.225544] 9f80: 00000006 00000000 00000100 0000017b 0000017b 801002f0 81eb0000 0000017b
+[  315.226281] 9fa0: 00000004 801000c0 00000000 00000100 00000003 76ef3cb0 00000000 00000c10
+[  315.226994] 9fc0: 00000000 00000100 0000017b 0000017b 00000003 7ef67f5b 76ef3cb0 00000004
+[  315.229679] 9fe0: 00000000 7ef67d40 00434b25 76f34128 40000030 00000003 00000000 00000000
+[  315.230646] Call trace: 
+[  315.231732]  greetings_init [hello] from do_one_initcall+0x50/0x274
+[  315.232909]  do_one_initcall from do_init_module+0x58/0x238
+[  315.233454]  do_init_module from init_module_from_file+0x98/0xe8
+[  315.234281]  init_module_from_file from sys_finit_module+0x238/0x350
+[  315.236159]  sys_finit_module from ret_fast_syscall+0x0/0x1c
+[  315.237429] Exception stack(0xe0909fa8 to 0xe0909ff0)
+[  315.237906] 9fa0:                   00000000 00000100 00000003 76ef3cb0 00000000 00000c10
+[  315.238433] 9fc0: 00000000 00000100 0000017b 0000017b 00000003 7ef67f5b 76ef3cb0 00000004
+[  315.239060] 9fe0: 00000000 7ef67d40 00434b25 76f34128
+[  315.239920] Code: e022200b e351000a e0233002 9a000000 (e7f001f2) 
+[  315.241982] ---[ end trace 0000000000000000 ]---
+[  315.243566] note: insmod[772] exited with irqs disabled
+# cat /sys/module/hello/sections/.init.text
+0x7f006000
+# cat /sys/module/hello/sections/.exit.text
+0x7f00008c
+# timeout 8 rmmod hello
+rmmod: ERROR: Module hello is in use
+rmmod exit status: 1

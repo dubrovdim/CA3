@@ -1,0 +1,2 @@
+ccflags-y += -g
+obj-m := hello.o

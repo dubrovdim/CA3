@@ -1,0 +1,13 @@
+=== Fault address resolution ===
+[  315.199384] pc : [<7f006044>]    lr : [<801022e4>]    psr: 20000013
+# cat /sys/module/hello/sections/.init.text
+0x7f006000
+PC - .init.text base: 0x7f006044 - 0x7f006000 = 0x44
+PC offset in function: 0x44
+Function offset in .init.text: 0x00000000
+Fault offset in .init.text: 0x44
+# addr2line -e hello.ko -j .init.text -f -i 0x44
+greetings_init
+/root/lab6/src/hello.c:47 (discriminator 1)
+=== END OF RUN ===
+[  316.017825] reboot: Power down

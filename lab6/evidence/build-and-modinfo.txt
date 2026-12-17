@@ -1,0 +1,27 @@
+=== Build and modinfo ===
+# uname -a
+Linux (none) 6.12.122-0-lts #1-Alpine SMP 2026-12-15 08:54:52 armv7l Linux
+# export KDIR=/lib/modules/6.12.122-0-lts/build
+# perl /lib/modules/6.12.122-0-lts/build/scripts/checkpatch.pl --no-tree -f hello.c
+total: 0 errors, 0 warnings, 81 lines checked
+
+hello.c has no obvious style problems and is ready for submission.
+# make -j2
+make -C "/lib/modules/6.12.122-0-lts/build" M="/root/lab6/src" modules
+make[1]: Entering directory '/usr/src/linux-headers-6.12.122-0-lts'
+  CC [M]  /root/lab6/src/hello.o
+  MODPOST /root/lab6/src/Module.symvers
+  CC [M]  /root/lab6/src/hello.mod.o
+  CC [M]  /root/lab6/src/.module-common.o
+  LD [M]  /root/lab6/src/hello.ko
+make[1]: Leaving directory '/usr/src/linux-headers-6.12.122-0-lts'
+# modinfo ./hello.ko
+filename:       /root/lab6/src/./hello.ko
+license:        GPL
+description:    Greeting module for kernel fault diagnosis in QEMU
+author:         Dmytro Dubrov
+depends:        
+name:           hello
+vermagic:       6.12.122-0-lts SMP mod_unload modversions ARMv7 p2v8 
+parm:           count:Number of greetings (0 through 10, default 1) (uint)
+parm:           fail_at:Greeting allocation to fail (1-based, 0 disables) (uint)
